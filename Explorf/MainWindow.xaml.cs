@@ -1,10 +1,11 @@
-﻿using System;
-using System.Collections;
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -13,16 +14,35 @@ using System.Windows.Media.Imaging;
 
 namespace Explorf
 {
-    public class FolderModel
+    public class FolderModel : INotifyPropertyChanged
     {
-        public bool IsSelected { get; set; } = true;
+        private bool _isSelected = true;
+        public bool IsSelected
+        {
+            get => _isSelected;
+            set
+            {
+                if (_isSelected != value)
+                {
+                    _isSelected = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
         public string Name { get; set; } = string.Empty;
         public string Path { get; set; } = string.Empty;
+
+        public event PropertyChangedEventHandler PropertyChanged;
+        protected void OnPropertyChanged([CallerMemberName] string propName = null)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propName));
+        }
     }
 
     public partial class MainWindow : Window
     {
-        public ArrayList FolderList { get; set; } = new ArrayList();
+        public ObservableCollection<FolderModel> FolderList { get; set; } = new ObservableCollection<FolderModel>();
 
         private WindowStateConfig _windowState = new WindowStateConfig();
 
@@ -53,7 +73,11 @@ namespace Explorf
         {
             InitializeComponent();
 
-            this.Icon = new BitmapImage(new Uri("pack://application:,,,/appoh.ico"));
+            try
+            {
+                Icon = new BitmapImage(new Uri("pack://application:,,,/appoh.ico"));
+            }
+            catch { }
 
             FolderListView.ItemsSource = FolderList;
 
@@ -67,6 +91,7 @@ namespace Explorf
             _windowState = WindowStateConfig.Load();
             RestoreWindowState();
 
+            FolderList.Clear();
             if (_windowState.Folders.Count > 0)
             {
                 foreach (var f in _windowState.Folders)
@@ -84,7 +109,6 @@ namespace Explorf
                 FolderList.Add(new FolderModel { Name = "Проекты C#", Path = @"C:\Dev\Projects" });
                 FolderList.Add(new FolderModel { Name = "Загрузки", Path = @"C:\Users\Public\Downloads" });
             }
-            FolderListView.Items.Refresh();
         }
 
         private void Window_Closing(object sender, CancelEventArgs e)
@@ -185,6 +209,33 @@ namespace Explorf
             _windowState.Save();
         }
 
+        // ---------- Перемещение элементов вверх / вниз ----------
+        private void BtnMoveUp_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button btn && btn.DataContext is FolderModel item)
+            {
+                int index = FolderList.IndexOf(item);
+                if (index > 0)
+                {
+                    FolderList.Move(index, index - 1);
+                    SaveFoldersOnlyAndSave();
+                }
+            }
+        }
+
+        private void BtnMoveDown_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button btn && btn.DataContext is FolderModel item)
+            {
+                int index = FolderList.IndexOf(item);
+                if (index >= 0 && index < FolderList.Count - 1)
+                {
+                    FolderList.Move(index, index + 1);
+                    SaveFoldersOnlyAndSave();
+                }
+            }
+        }
+
         // ---------- Добавление: буфер обмена ----------
         private void BtnAdd_Click(object sender, RoutedEventArgs e)
         {
@@ -197,8 +248,7 @@ namespace Explorf
 
             var raw = Clipboard.GetText();
 
-            var lines = raw
-                .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            var lines = raw.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
 
             if (lines.Length == 0)
             {
@@ -216,10 +266,14 @@ namespace Explorf
             }
 
             if (added == 0)
+            {
                 MessageBox.Show("Ничего не добавлено: путь не найден или уже в списке.",
                                 "Explorf", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
             else
+            {
                 SaveFoldersOnlyAndSave();
+            }
         }
 
         // ---------- Добавление: диалог выбора папки ----------
@@ -232,8 +286,7 @@ namespace Explorf
             })
             {
                 var result = dialog.ShowDialog();
-                if (result == System.Windows.Forms.DialogResult.OK
-                    && !string.IsNullOrWhiteSpace(dialog.SelectedPath))
+                if (result == System.Windows.Forms.DialogResult.OK && !string.IsNullOrWhiteSpace(dialog.SelectedPath))
                 {
                     if (AddFolderByPath(dialog.SelectedPath))
                         SaveFoldersOnlyAndSave();
@@ -259,24 +312,44 @@ namespace Explorf
             if (string.IsNullOrEmpty(name)) name = path;
 
             FolderList.Add(new FolderModel { Name = name, Path = path });
-            FolderListView.Items.Refresh();
             return true;
+        }
+
+        // ---------- Выбрать все / Снять все ----------
+        private void BtnSelectAll_Click(object sender, RoutedEventArgs e)
+        {
+            if (FolderList.Count == 0) return;
+
+            bool anyUnchecked = false;
+            foreach (var f in FolderList)
+            {
+                if (!f.IsSelected)
+                {
+                    anyUnchecked = true;
+                    break;
+                }
+            }
+
+            bool targetState = anyUnchecked;
+            foreach (var f in FolderList)
+            {
+                f.IsSelected = targetState;
+            }
+
+            SaveFoldersOnlyAndSave();
         }
 
         // ---------- Удаление ----------
         private void BtnRemove_Click(object sender, RoutedEventArgs e)
         {
-            var toRemove = new ArrayList();
-            foreach (FolderModel f in FolderList)
+            for (int i = FolderList.Count - 1; i >= 0; i--)
             {
-                if (f != null && f.IsSelected)
-                    toRemove.Add(f);
+                if (FolderList[i].IsSelected)
+                {
+                    FolderList.RemoveAt(i);
+                }
             }
 
-            foreach (var item in toRemove)
-                FolderList.Remove(item);
-
-            FolderListView.Items.Refresh();
             SaveFoldersOnlyAndSave();
         }
 
@@ -298,7 +371,7 @@ namespace Explorf
 
         private async Task OpenFoldersAsync()
         {
-            var selectedFolders = new ArrayList();
+            var selectedFolders = new List<string>();
             foreach (FolderModel f in FolderList)
             {
                 if (f != null && f.IsSelected && !string.IsNullOrWhiteSpace(f.Path) && Directory.Exists(f.Path))
@@ -328,7 +401,7 @@ namespace Explorf
                 return;
             }
 
-            string[] foldersToOpen = (string[])selectedFolders.ToArray(typeof(string));
+            string[] foldersToOpen = selectedFolders.ToArray();
 
             // Если выбрана всего 1 папка — обычное открытие
             if (foldersToOpen.Length == 1)
@@ -343,22 +416,18 @@ namespace Explorf
 
         private async Task OpenInTabbedWindowAsync(string[] folders)
         {
-            // 1. Получаем список всех уже открытых окон Проводника (CabinetWClass),
-            // чтобы отличить существующие окна (например, окно "Загрузки") от нового
-            ArrayList beforeWindows = GetAllExplorerWindows();
+            List<IntPtr> beforeWindows = GetAllExplorerWindows();
 
-            // 2. Открываем первое окно с первой выбранной папкой
             Process.Start("explorer.exe", "\"" + folders[0] + "\"");
 
-            // 3. Ждем появления дескриптора НОВОГО окна Проводника
             IntPtr targetHwnd = IntPtr.Zero;
-            for (int i = 0; i < 40; i++) // До 4 секунд ожидания
+            for (int i = 0; i < 40; i++)
             {
                 await Task.Delay(100);
-                ArrayList currentWindows = GetAllExplorerWindows();
+                List<IntPtr> currentWindows = GetAllExplorerWindows();
                 for (int c = 0; c < currentWindows.Count; c++)
                 {
-                    IntPtr candidate = (IntPtr)currentWindows[c];
+                    IntPtr candidate = currentWindows[c];
                     if (!beforeWindows.Contains(candidate))
                     {
                         targetHwnd = candidate;
@@ -370,13 +439,12 @@ namespace Explorf
                     break;
             }
 
-            // Если дескриптор нового окна не успел определиться в списке, берем последнее найденное окно
             if (targetHwnd == IntPtr.Zero)
             {
-                ArrayList current = GetAllExplorerWindows();
+                List<IntPtr> current = GetAllExplorerWindows();
                 if (current.Count > 0)
                 {
-                    targetHwnd = (IntPtr)current[current.Count - 1];
+                    targetHwnd = current[current.Count - 1];
                 }
             }
 
@@ -386,35 +454,30 @@ namespace Explorf
             SetForegroundWindow(targetHwnd);
             await Task.Delay(500);
 
-            // 4. Подключаем Shell.Application для навигации вкладок через COM
             Type shellType = Type.GetTypeFromProgID("Shell.Application");
             dynamic shell = (shellType != null) ? Activator.CreateInstance(shellType) : null;
 
-            // 5. Последовательно создаем вкладки для всех остальных папок
             for (int k = 1; k < folders.Length; k++)
             {
                 string targetFolder = folders[k];
 
-                // Фиксируем COM-идентификаторы вкладок до создания новой
-                ArrayList beforeTabs = (shell != null) ? GetTabsForWindow(shell.Windows(), targetHwnd.ToInt64()) : new ArrayList();
-                ArrayList beforeIds = new ArrayList();
+                List<dynamic> beforeTabs = (shell != null) ? GetTabsForWindow(shell.Windows(), targetHwnd.ToInt64()) : new List<dynamic>();
+                List<IntPtr> beforeIds = new List<IntPtr>();
                 for (int b = 0; b < beforeTabs.Count; b++)
                 {
                     IntPtr unk = GetComIdentity(beforeTabs[b]);
                     if (unk != IntPtr.Zero) beforeIds.Add(unk);
                 }
 
-                // Создаем новую вкладку через системную команду 0xA21B
                 PostMessage(targetHwnd, WM_COMMAND, (IntPtr)ID_NEW_TAB, IntPtr.Zero);
 
-                // Ищем созданную вкладку в Shell.Application
                 dynamic newTab = null;
                 if (shell != null)
                 {
-                    for (int attempt = 0; attempt < 30; attempt++) // До 3 секунд
+                    for (int attempt = 0; attempt < 30; attempt++)
                     {
                         await Task.Delay(100);
-                        ArrayList currentTabs = GetTabsForWindow(shell.Windows(), targetHwnd.ToInt64());
+                        List<dynamic> currentTabs = GetTabsForWindow(shell.Windows(), targetHwnd.ToInt64());
 
                         for (int cur = 0; cur < currentTabs.Count; cur++)
                         {
@@ -435,7 +498,6 @@ namespace Explorf
                     }
                 }
 
-                // Выполняем навигацию вкладки по прямому вызову COM
                 if (newTab != null)
                 {
                     NavigateTab(newTab, targetFolder);
@@ -448,9 +510,9 @@ namespace Explorf
         }
 
         // ---------- Вспомогательные методы Win32 / COM ----------
-        private static ArrayList GetAllExplorerWindows()
+        private static List<IntPtr> GetAllExplorerWindows()
         {
-            var list = new ArrayList();
+            var list = new List<IntPtr>();
             IntPtr h = IntPtr.Zero;
             while ((h = FindWindowEx(IntPtr.Zero, h, "CabinetWClass", null)) != IntPtr.Zero)
             {
@@ -459,9 +521,9 @@ namespace Explorf
             return list;
         }
 
-        private static ArrayList GetTabsForWindow(dynamic shellWindows, long targetHwnd)
+        private static List<dynamic> GetTabsForWindow(dynamic shellWindows, long targetHwnd)
         {
-            var list = new ArrayList();
+            var list = new List<dynamic>();
             if (shellWindows == null) return list;
 
             try

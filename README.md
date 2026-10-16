@@ -1,7 +1,5 @@
 <div align="center">
 
-  <img src="appoh.ico" alt="Explorf Logo" width="96" height="96" />
-
   <h1>Explorf</h1>
 
   <p><b>Быстрый менеджер рабочих пространств и сессий Проводника Windows</b></p>
@@ -45,7 +43,9 @@
 
 <div align="center">
   <!-- Замените ссылку ниже на ваш реальный скриншот или GIF -->
-  <img src="https://via.placeholder.com/680x520/18181B/FFFFFF?text=Explorf+Interface+Preview" alt="Интерфейс Explorf" width="600" />
+   <img src="ScreenProg3.png" alt="Explorf Logo" width="600" />
+  <img src="ScreenProg2.png" alt="Explorf Logo" width="600" />
+  <img src="ScreenProg.png" alt="Explorf Logo" width="600"/>
 </div>
 
 ---

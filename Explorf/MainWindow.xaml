@@ -60,13 +60,40 @@
             </Setter>
         </Style>
 
+        <!-- Кнопки перемещения строк вверх/вниз -->
+        <Style x:Key="RowOrderButton" TargetType="Button">
+            <Setter Property="Foreground" Value="#71717A"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Width" Value="22"/>
+            <Setter Property="Height" Value="18"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="#33FFFFFF"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- Вторичные кнопки -->
         <Style x:Key="SecondaryButton" TargetType="Button">
             <Setter Property="Foreground" Value="#E4E4E7"/>
             <Setter Property="Background" Value="#22FFFFFF"/>
             <Setter Property="BorderBrush" Value="#2AFFFFFF"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Padding" Value="14,8"/>
+            <Setter Property="Padding" Value="12,8"/>
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="FontWeight" Value="Medium"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -130,7 +157,7 @@
             </Setter>
         </Style>
 
-        <!-- Круглая кнопка (свернуть / закрыть) -->
+        <!-- Кнопки окна (свернуть / закрыть) -->
         <Style x:Key="CaptionButton" TargetType="Button">
             <Setter Property="Foreground" Value="#A1A1AA"/>
             <Setter Property="Background" Value="Transparent"/>
@@ -342,7 +369,7 @@
         </Style>
     </Window.Resources>
 
-    <!-- Внешний контейнер: 10px прозрачных полей под тень -->
+    <!-- Внешний контейнер: 10px полей под тень окна -->
     <Grid Margin="10">
         <Grid.Effect>
             <DropShadowEffect BlurRadius="24" ShadowDepth="0" Opacity="0.35" Color="#000000"/>
@@ -403,6 +430,7 @@
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
 
                                 <CheckBox Grid.Column="0"
@@ -423,6 +451,18 @@
                                                Margin="0,2,0,0"
                                                TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
+
+                                <!-- Кнопки изменения порядка -->
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="8,0,0,0">
+                                    <Button Content="▲" 
+                                            Click="BtnMoveUp_Click" 
+                                            Style="{StaticResource RowOrderButton}" 
+                                            ToolTip="Переместить выше"/>
+                                    <Button Content="▼" 
+                                            Click="BtnMoveDown_Click" 
+                                            Style="{StaticResource RowOrderButton}" 
+                                            ToolTip="Переместить ниже"/>
+                                </StackPanel>
                             </Grid>
                         </DataTemplate>
                     </ListView.ItemTemplate>
@@ -439,12 +479,16 @@
                         <Button Content="Из буфера"
                                 Click="BtnAdd_Click"
                                 Style="{StaticResource SecondaryButton}"
-                                Margin="0,0,10,0"/>
+                                Margin="0,0,8,0"/>
                         <Button Content="Обзор…"
                                 Click="BtnBrowse_Click"
                                 Style="{StaticResource SecondaryButton}"
-                                Margin="0,0,10,0"/>
-                        <Button Content="Удалить выбранную"
+                                Margin="0,0,8,0"/>
+                        <Button Content="Выбрать все"
+                                Click="BtnSelectAll_Click"
+                                Style="{StaticResource SecondaryButton}"
+                                Margin="0,0,8,0"/>
+                        <Button Content="Удалить выбранное"
                                 Click="BtnRemove_Click"
                                 Style="{StaticResource SecondaryButton}"/>
                     </StackPanel>

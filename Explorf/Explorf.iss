@@ -3,7 +3,7 @@
 ; Non-commercial use only
 
 #define MyAppName "Explorf"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.1.0"
 #define MyAppPublisher "Excoder"
 #define MyAppURL "https://github.com/Exxcoder/Explorf"
 #define MyAppExeName "Explorf.exe"
